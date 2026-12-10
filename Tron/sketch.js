@@ -1,43 +1,98 @@
-// A grid-based two-player snake game
+// A grid-based two-player Light Cycle game
 let gridWidth = 50;
 let gridHeight = 50;
 let gameStarted = false;
-let startingSegments = 10;
+let blueScore = 0;
+let orangeScore = 0;
+let gameOverMessage = '';
 
-// Blue snake starts at the top middle and uses WASD.
+let gameAreaOffset = 175;
+let gameAreaSize = 500;
+
+// Blue Light Cycle starts at the top middle and uses WASD.
 let blueStartX = gridWidth / 2;
-let blueStartY = 2;
+let blueStartY = 6;
 let blueDirection = 'down';
 let blueSegments = [];
 
-// Orange snake starts at the bottom middle and uses the arrow keys.
+// Orange Light Cycle starts at the bottom middle and uses the arrow keys.
 let orangeStartX = gridWidth / 2;
-let orangeStartY = gridHeight -2;
+let orangeStartY = gridHeight - 6;
 let orangeDirection = 'up';
 let orangeSegments = [];
 
 function setup() {
-  createCanvas(500, 500);
+  createCanvas(500, 850);
   frameRate(10);
   textAlign(CENTER, CENTER);
   textSize(2);
 
   describe(
-    'Two-player Snake game. The blue snake uses WASD and the orange snake uses the arrow keys.'
+    'Two-player Light Cycle game. The blue Light Cycle uses WASD and the orange Light Cycle uses the arrow keys.'
   );
 }
 
 function draw() {
-  background(3, 0, 46);
-  scale(width / gridWidth, height / gridHeight);
+  background(0);
+  push();
+  translate(0, gameAreaOffset);
+  scale(gameAreaSize / gridWidth, gameAreaSize / gridHeight);
+  showBackgroundPanels();
 
   if (gameStarted === false) {
     showStartScreen();
   } else {
     translate(0.5, 0.5);
-    showSegments();
     updateSegments();
+    showSegments();
     checkForCollision();
+  }
+  pop();
+  showScoreTracker();
+  showGameOverMessage();
+}
+
+function showScoreTracker() {
+  noStroke();
+  fill(0, 0, 255);
+  textSize(32);
+  textAlign(LEFT, TOP);
+  text(`B1:${blueScore}`, 20, 20);
+  textAlign(RIGHT, TOP);
+  text(`O2:${orangeScore}`, width - 20, 20);
+}
+
+function showGameOverMessage() {
+  if (gameOverMessage !== '') {
+    noStroke();
+    fill(255);
+    textSize(24);
+    textAlign(CENTER, CENTER);
+    text(gameOverMessage, width / 2, 120);
+  }
+}
+
+function showBackgroundPanels() {
+  let panelCount = 9;
+  let panelSize = 4.6;
+  let panelGap = 0.5;
+  let panelGridSize = panelCount * panelSize + (panelCount - 1) * panelGap;
+  let panelOffset = getPanelOffset();
+
+  noStroke();
+  fill(55);
+  rect(0, 0, panelOffset, gridHeight);
+  rect(gridWidth - panelOffset, 0, panelOffset, gridHeight);
+  rect(0, 0, gridWidth, panelOffset);
+  rect(0, gridHeight - panelOffset, gridWidth, panelOffset);
+
+  fill(3, 0, 46);
+  for (let row = 0; row < panelCount; row++) {
+    for (let column = 0; column < panelCount; column++) {
+      let x = panelOffset + column * (panelSize + panelGap);
+      let y = panelOffset + row * (panelSize + panelGap);
+      rect(x, y, panelSize, panelSize);
+    }
   }
 }
 
@@ -61,23 +116,30 @@ function mousePressed() {
 }
 
 function startGame() {
-  blueSegments = [];
-  orangeSegments = [];
-
-  // Create both snakes with their starting segments.
-  for (let i = 0; i < startingSegments; i++) {
-    blueSegments.unshift(createVector(blueStartX - i, blueStartY));
-    orangeSegments.unshift(createVector(orangeStartX - i, orangeStartY));
-  }
+  blueSegments = createStraightSegments(blueStartX, blueStartY, 'down');
+  orangeSegments = createStraightSegments(orangeStartX, orangeStartY, 'up');
 
   blueDirection = 'down';
   orangeDirection = 'up';
+  gameOverMessage = '';
   gameStarted = true;
   loop();
 }
 
+function createStraightSegments(startX, startY, direction) {
+  let step = direction === 'down' ? -1 : 1;
+  return [
+    createVector(startX, startY),
+    createVector(startX, startY + step),
+    createVector(startX, startY + step * 2),
+    createVector(startX, startY + step * 3)
+  ];
+}
+
 function showSegments() {
   noFill();
+  strokeCap(SQUARE);
+  strokeJoin(MITER);
 
   stroke(143, 217, 251);
   beginShape();
@@ -95,12 +157,11 @@ function showSegments() {
 }
 
 function updateSegments() {
-  updateSnake(blueSegments, blueDirection);
-  updateSnake(orangeSegments, orangeDirection);
+  updateLightCycle(blueSegments, blueDirection);
+  updateLightCycle(orangeSegments, orangeDirection);
 }
 
-function updateSnake(segments, currentDirection) {
-  segments.pop();
+function updateLightCycle(segments, currentDirection) {
   let head = segments[0].copy();
   segments.unshift(head);
 
@@ -121,31 +182,30 @@ function updateSnake(segments, currentDirection) {
 }
 
 function checkForCollision() {
-  if (snakeHitWall(blueSegments) || selfColliding(blueSegments) ||
-      snakesColliding(blueSegments, orangeSegments)) {
+  if (lightCycleHitWall(blueSegments) || selfColliding(blueSegments) ||
+      lightCyclesColliding(blueSegments, orangeSegments)) {
     gameOver('Blue');
-  } else if (snakeHitWall(orangeSegments) || selfColliding(orangeSegments) ||
-             snakesColliding(orangeSegments, blueSegments)) {
+  } else if (lightCycleHitWall(orangeSegments) || selfColliding(orangeSegments) ||
+             lightCyclesColliding(orangeSegments, blueSegments)) {
     gameOver('Orange');
   }
 }
 
-function snakeHitWall(segments) {
+function lightCycleHitWall(segments) {
   let head = segments[0];
-  return head.x >= gridWidth || head.x < 0 ||
-         head.y >= gridHeight || head.y < 0;
+  let panelOffset = getPanelOffset();
+  return head.x >= gridWidth - panelOffset || head.x < panelOffset ||
+         head.y >= gridHeight - panelOffset || head.y < panelOffset;
 }
 
 function gameOver(loser) {
-  noStroke();
-  fill(32);
-  rect(2, gridHeight / 2 - 5, gridWidth - 4, 12, 2);
-  fill(255);
-  text(
-    `${loser} snake lost!\nClick to play again.`,
-    gridWidth / 2,
-    gridHeight / 2
-  );
+  if (loser === 'Blue') {
+    orangeScore++;
+  } else {
+    blueScore++;
+  }
+
+  gameOverMessage = `${loser} Light Cycle lost! Click to play again.`;
   gameStarted = false;
   noLoop();
 }
@@ -160,18 +220,96 @@ function selfColliding(segments) {
   return false;
 }
 
-function snakesColliding(firstSnake, secondSnake) {
-  let head = firstSnake[0];
-  for (let segment of secondSnake) {
-    if (segment.equals(head)) {
+function lightCyclesColliding(firstLightCycle, secondLightCycle) {
+  let headStart = firstLightCycle[1];
+  let headEnd = firstLightCycle[0];
+
+  for (let index = 0; index < secondLightCycle.length - 1; index++) {
+    if (segmentsIntersect(
+      headStart,
+      headEnd,
+      secondLightCycle[index],
+      secondLightCycle[index + 1]
+    )) {
       return true;
     }
   }
   return false;
 }
 
+function segmentsIntersect(firstStart, firstEnd, secondStart, secondEnd) {
+  let firstCrossSecondStart = cross(
+    firstStart,
+    firstEnd,
+    secondStart
+  );
+  let firstCrossSecondEnd = cross(
+    firstStart,
+    firstEnd,
+    secondEnd
+  );
+  let secondCrossFirstStart = cross(
+    secondStart,
+    secondEnd,
+    firstStart
+  );
+  let secondCrossFirstEnd = cross(
+    secondStart,
+    secondEnd,
+    firstEnd
+  );
+
+  if (
+    firstCrossSecondStart * firstCrossSecondEnd < 0 &&
+    secondCrossFirstStart * secondCrossFirstEnd < 0
+  ) {
+    return true;
+  }
+
+  return (
+    firstCrossSecondStart === 0 &&
+    pointOnSegment(secondStart, firstStart, firstEnd)
+  ) ||
+    (
+      firstCrossSecondEnd === 0 &&
+      pointOnSegment(secondEnd, firstStart, firstEnd)
+    ) ||
+    (
+      secondCrossFirstStart === 0 &&
+      pointOnSegment(firstStart, secondStart, secondEnd)
+    ) ||
+    (
+      secondCrossFirstEnd === 0 &&
+      pointOnSegment(firstEnd, secondStart, secondEnd)
+    );
+}
+
+function cross(start, end, point) {
+  return (
+    (end.x - start.x) * (point.y - start.y) -
+    (end.y - start.y) * (point.x - start.x)
+  );
+}
+
+function pointOnSegment(point, segmentStart, segmentEnd) {
+  return (
+    point.x >= Math.min(segmentStart.x, segmentEnd.x) &&
+    point.x <= Math.max(segmentStart.x, segmentEnd.x) &&
+    point.y >= Math.min(segmentStart.y, segmentEnd.y) &&
+    point.y <= Math.max(segmentStart.y, segmentEnd.y)
+  );
+}
+
+function getPanelOffset() {
+  let panelCount = 9;
+  let panelSize = 4.6;
+  let panelGap = 0.5;
+  let panelGridSize = panelCount * panelSize + (panelCount - 1) * panelGap;
+  return (gridWidth - panelGridSize) / 2;
+}
+
 function keyPressed() {
-  // Blue snake: WASD
+  // Blue Light Cycle: WASD
   switch (keyCode) {
     case 65:
       if (blueDirection !== 'right') blueDirection = 'left';
@@ -187,7 +325,7 @@ function keyPressed() {
       break;
   }
 
-  // Orange snake: arrow keys
+  // Orange Light Cycle: arrow keys
   switch (keyCode) {
     case LEFT_ARROW:
       if (orangeDirection !== 'right') orangeDirection = 'left';
