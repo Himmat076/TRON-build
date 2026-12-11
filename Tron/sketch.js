@@ -1,5 +1,6 @@
-// A grid-based two-player Light Cycle game
-let gridWidth = 50;
+// Light Cycle game based on Tron (1982)
+//Grid size settings
+let gridWidth = 50; 
 let gridHeight = 50;
 let gameStarted = false;
 let blueScore = 0;
@@ -20,7 +21,7 @@ let orangeStartX = gridWidth / 2;
 let orangeStartY = gridHeight - 6;
 let orangeDirection = 'up';
 let orangeSegments = [];
-
+// Start of the game explaining which player is which
 function setup() {
   createCanvas(500, 850);
   frameRate(10);
@@ -31,14 +32,14 @@ function setup() {
     'Two-player Light Cycle game. The blue Light Cycle uses WASD and the orange Light Cycle uses the arrow keys.'
   );
 }
-
+// The original Tron had a Grid pattern, this is a start on trying to replicate that
 function draw() {
   background(0);
   push();
   translate(0, gameAreaOffset);
   scale(gameAreaSize / gridWidth, gameAreaSize / gridHeight);
   showBackgroundPanels();
-
+// This will keep score
   if (gameStarted === false) {
     showStartScreen();
   } else {
@@ -61,7 +62,7 @@ function showScoreTracker() {
   textAlign(RIGHT, TOP);
   text(`O2:${orangeScore}`, width - 20, 20);
 }
-
+// When one player loses, a game over sign will show
 function showGameOverMessage() {
   if (gameOverMessage !== '') {
     noStroke();
@@ -71,7 +72,7 @@ function showGameOverMessage() {
     text(gameOverMessage, width / 2, 120);
   }
 }
-
+//This is adding the Grid pattern
 function showBackgroundPanels() {
   let panelCount = 9;
   let panelSize = 4.6;
@@ -95,7 +96,7 @@ function showBackgroundPanels() {
     }
   }
 }
-
+//Start Screen with explantaion
 function showStartScreen() {
   noStroke();
   fill(32);
@@ -108,13 +109,13 @@ function showStartScreen() {
   );
   noLoop();
 }
-
+// Game starts when it detects a mouse bieng clicked
 function mousePressed() {
   if (gameStarted === false) {
     startGame();
   }
 }
-
+// Setting the positions/orientations of the Light Cycles
 function startGame() {
   blueSegments = createStraightSegments(blueStartX, blueStartY, 'down');
   orangeSegments = createStraightSegments(orangeStartX, orangeStartY, 'up');
@@ -135,7 +136,8 @@ function createStraightSegments(startX, startY, direction) {
     createVector(startX, startY + step * 3)
   ];
 }
-
+// Making the Light Cycle (originally Snakes) square
+// This code allows the Light Cycles to have the trail stationary as they move
 function showSegments() {
   noFill();
   strokeCap(SQUARE);
@@ -180,7 +182,7 @@ function updateLightCycle(segments, currentDirection) {
       break;
   }
 }
-
+// adding collision settings for when they come into contact with eachother
 function checkForCollision() {
   if (lightCycleHitWall(blueSegments) || selfColliding(blueSegments) ||
       lightCyclesColliding(blueSegments, orangeSegments)) {
@@ -190,14 +192,14 @@ function checkForCollision() {
     gameOver('Orange');
   }
 }
-
+//adding boundaries so that the cycles cant go past the grey border
 function lightCycleHitWall(segments) {
   let head = segments[0];
   let panelOffset = getPanelOffset();
   return head.x >= gridWidth - panelOffset || head.x < panelOffset ||
          head.y >= gridHeight - panelOffset || head.y < panelOffset;
 }
-
+//Lose screen
 function gameOver(loser) {
   if (loser === 'Blue') {
     orangeScore++;
@@ -209,7 +211,7 @@ function gameOver(loser) {
   gameStarted = false;
   noLoop();
 }
-
+//This makes the light cycles colliding into one another more acurate
 function selfColliding(segments) {
   let head = segments[0];
   for (let segment of segments.slice(1)) {
@@ -219,7 +221,7 @@ function selfColliding(segments) {
   }
   return false;
 }
-
+// This checks if the light cycles collide with eachother
 function lightCyclesColliding(firstLightCycle, secondLightCycle) {
   let headStart = firstLightCycle[1];
   let headEnd = firstLightCycle[0];
@@ -236,7 +238,7 @@ function lightCyclesColliding(firstLightCycle, secondLightCycle) {
   }
   return false;
 }
-
+// This checks if the light cycles collide with eachother
 function segmentsIntersect(firstStart, firstEnd, secondStart, secondEnd) {
   let firstCrossSecondStart = cross(
     firstStart,
@@ -283,7 +285,7 @@ function segmentsIntersect(firstStart, firstEnd, secondStart, secondEnd) {
       pointOnSegment(firstEnd, secondStart, secondEnd)
     );
 }
-
+// This checks if the light cycles collide with eachother
 function cross(start, end, point) {
   return (
     (end.x - start.x) * (point.y - start.y) -
